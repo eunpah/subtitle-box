@@ -238,6 +238,28 @@
   .keys td:first-child { padding-right: 18px; white-space: nowrap; color: #999; }
   kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); font: 12px -apple-system, sans-serif; color: #eee; }
   .list.show { display: block; }
+  /* 북마크: 아랫줄 책갈피 아이콘(저장되면 노랗게 채움) + 상자 위에 뜨는 북마크 목록 */
+  #bm { padding: 4px 10px; }
+  #bm svg { width: 13px; height: 15px; display: block; }
+  #bm svg path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+  #bm.saved { background: rgba(255,207,90,.18); color: #ffcf5a; }
+  #bm.saved svg path { fill: currentColor; }
+  .bml { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2; display: none; overflow: auto; background: rgba(18,18,24,.97); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.45); }
+  .bml.show { display: block; }
+  .bml.below { bottom: auto; top: calc(100% + 6px); }
+  .bml .sh { position: sticky; top: 0; display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #1d1d25; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px; color: #bbb; }
+  .bml .sh .t { flex: 1; font-weight: 600; }
+  .bml .ep { padding: 8px 12px 2px; font-size: 12px; color: #9a92c9; }
+  .bml .ep .o { color: #777; margin-left: 6px; }
+  .bml .it { display: grid; grid-template-columns: 52px 1fr 28px; gap: 8px; padding: 6px 12px; font-size: 15px; line-height: 1.45; cursor: pointer; }
+  .bml .it:hover { background: rgba(255,255,255,.06); }
+  .bml .tm { color: #888; font-size: 12px; padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .bml .py2 { color: #a49fc4; font-size: 12px; }
+  .bml .k { color: #ffd27a; font-size: 14px; }
+  .bml .x { color: #777; text-align: center; padding-top: 2px; }
+  .bml .x:hover { color: #ff9b9b; }
+  .bml .note { padding: 8px 12px 10px; font-size: 12px; color: #777; border-top: 1px solid rgba(255,255,255,.06); }
+  .bml .empty { padding: 16px 12px; font-size: 13px; color: #999; }
   .row { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 6px 12px; cursor: pointer; font-size: 15px; line-height: 1.4; }
   .row:hover { background: rgba(255,255,255,.06); }
   .row.cur { background: rgba(138,92,246,.28); }
@@ -273,6 +295,7 @@
       <button id="close" title="닫기">✕</button>
     </span>
     <div class="menu" id="menu">
+      <button id="showBm">북마크 목록</button>
       <button id="toggleTr">번역 넣기…</button>
       <button id="dlLrc">원문 LRC 다운로드</button>
       <button id="widthBtn">상자 너비: 보통</button>
@@ -294,10 +317,13 @@
     <button id="nextLine" title="다음 대사 (→)">다음 ⏭</button>
     <button id="loop" title="지금 대사만 계속 반복 (R)">한 줄 반복</button>
     <button id="ab" title="누른 지점을 A, 다시 누른 지점을 B로 정해 그 사이를 반복, 한 번 더 누르면 해제 (B)">A-B 반복</button>
+    <button id="bm" title="북마크 (S)"><svg viewBox="0 0 14 18"><path d="M2 1.5h10v15l-5-3.6-5 3.6z"/></svg></button>
     <span class="dd"><button id="speed" title="재생 속도 (- 느리게 / = 빠르게)">1×</button><div class="pop up" id="speedPop"></div></span>
     <span class="time" id="time">0:00 / 0:00</span>
   </div>
   <div class="list" id="list"></div>
+  <div class="bml" id="bml"></div>
+  <input type="file" id="bmFile" accept=".md,.txt,.json,text/markdown,text/plain" hidden>
   <div class="keys" id="keys">
     <div class="kh"><span>단축키</span><button id="keysClose" title="닫기 (Esc)">✕</button></div>
     <table>
@@ -308,6 +334,7 @@
       <tr><td><kbd>B</kbd></td><td>A-B 반복 (A → B → 해제)</td></tr>
       <tr><td><kbd>-</kbd> / <kbd>=</kbd></td><td>배속 느리게 / 빠르게</td></tr>
       <tr><td><kbd>P</kbd> / <kbd>T</kbd></td><td>병음 / 번역 켜고 끄기</td></tr>
+      <tr><td><kbd>S</kbd></td><td>지금 대사 북마크 (한 번 더 누르면 해제)</td></tr>
       <tr><td><kbd>D</kbd></td><td>뒤 화면 어둡게 켜고 끄기</td></tr>
       <tr><td><kbd>M</kbd></td><td>가운데 / 아래로 옮기기</td></tr>
       <tr><td><kbd>?</kbd></td><td>이 안내 열기 / 닫기</td></tr>
@@ -450,7 +477,7 @@
     }
     list.classList.toggle('show', open);
     $('toggleList').classList.toggle('on', open); lastIdx = -2;
-    if (open) $('keys').classList.remove('show'); // 같은 자리에 뜨니까 단축키 안내는 닫음
+    if (open) { $('keys').classList.remove('show'); $('bml').classList.remove('show'); } // 같은 자리에 뜨니까 다른 것은 닫음
   };
 
   /* ⋯ 메뉴 */
@@ -468,13 +495,119 @@
     const k = $('keys'), open = force != null ? force : !k.classList.contains('show');
     if (open && folded) { folded = false; applyFold(); } // 접혀 있으면 펼친 뒤 보여 줌
     k.classList.toggle('show', open);
-    if (open) { $('list').classList.remove('show'); $('toggleList').classList.remove('on'); }
+    if (open) { $('list').classList.remove('show'); $('toggleList').classList.remove('on'); $('bml').classList.remove('show'); }
   }
   $('showKeys').onclick = () => toggleKeys(true);
   $('keysClose').onclick = () => toggleKeys(false);
   root.addEventListener('click', (e) => { if (!e.target.closest('#keys, #showKeys')) toggleKeys(false); });
   const keysOutside = (e) => { if (e.target !== host) toggleKeys(false); };
   document.addEventListener('click', keysOutside, true);
+
+  /* ---------- 북마크: 지금 대사 저장 (아랫줄 책갈피 버튼, S 키) ----------
+     이 브라우저·이 사이트에 저장. 다른 브라우저로는 내보내기(마크다운 파일) → 가져오기로 옮김(같은 대사는 합침) */
+  const BM_KEY = 'manboSubBm', SITE = MISSEVAN ? '猫耳FM' : '漫播';
+  let bms = store.get(BM_KEY, []);
+  const bmId = (cid, t) => cid + '@' + t.toFixed(2);
+  const saveBms = () => store.set(BM_KEY, bms);
+  // 대사 사이 빈 구간이면 방금 끝난 대사를 가리킴
+  function curSpoken() { const v = media(); return ep && v && ep.lines.length ? spokenAt(v.currentTime + 0.1) : -1; }
+  function updateBmBtn() {
+    const i = curSpoken();
+    $('bm').classList.toggle('saved', i >= 0 && bms.some((b) => b.id === bmId(ep.cid, ep.lines[i].t)));
+  }
+  function toggleBm() {
+    const i = curSpoken(); if (i < 0) return;
+    const l = ep.lines[i], id = bmId(ep.cid, l.t), k = bms.findIndex((b) => b.id === id);
+    if (k >= 0) bms.splice(k, 1);
+    else {
+      let pyStr = '';
+      try { if (py) pyStr = (l.py || pyParts(l.text)).map(([c, p]) => p || c).join(' ').replace(/\s+([，。！？、：；…—,.!?])/g, '$1'); } catch (e) {}
+      bms.push({ id, site: SITE, cid: ep.cid, ep: ep.title, url: location.href, t: l.t, zh: l.text, py: pyStr, ko: l.tr || '', at: new Date().toISOString() });
+    }
+    saveBms(); updateBmBtn();
+    if ($('bml').classList.contains('show')) renderBms();
+  }
+  $('bm').onclick = toggleBm;
+
+  function renderBms() {
+    const el = $('bml'); el.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'sh';
+    const t = document.createElement('span'); t.className = 't'; t.textContent = '북마크 · ' + bms.length + '개'; head.appendChild(t);
+    for (const [label, fn] of [['내보내기', exportBms], ['가져오기', () => $('bmFile').click()], ['✕', () => toggleBml(false)]]) {
+      const b = document.createElement('button'); b.textContent = label;
+      b.onclick = (e) => { e.stopPropagation(); fn(); }; head.appendChild(b);
+    }
+    el.appendChild(head);
+    if (!bms.length) {
+      el.insertAdjacentHTML('beforeend', '<div class="empty">아직 북마크가 없어요. 아랫줄 책갈피 버튼이나 S 키로 지금 대사를 저장할 수 있어요.</div>');
+      return;
+    }
+    const groups = new Map();
+    for (const b of [...bms].sort((a, c) => a.ep.localeCompare(c.ep) || a.t - c.t)) {
+      if (!groups.has(b.cid)) groups.set(b.cid, []);
+      groups.get(b.cid).push(b);
+    }
+    const cids = [...groups.keys()].sort((a, c) => (ep && a === ep.cid ? -1 : ep && c === ep.cid ? 1 : 0)); // 지금 회차를 맨 위로
+    for (const cid of cids) {
+      const list = groups.get(cid), here = !!ep && cid === ep.cid;
+      const h = document.createElement('div'); h.className = 'ep'; h.textContent = list[0].ep;
+      const o = document.createElement('span'); o.className = 'o'; o.textContent = here ? '· 지금 회차' : '· 누르면 그 회차로'; h.appendChild(o);
+      el.appendChild(h);
+      for (const b of list) {
+        const it = document.createElement('div'); it.className = 'it';
+        const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = fmt(b.t);
+        const body = document.createElement('span'); body.append(b.zh);
+        if (b.py) { const p = document.createElement('span'); p.className = 'py2'; p.textContent = b.py; body.append(document.createElement('br'), p); }
+        if (b.ko) { const k = document.createElement('span'); k.className = 'k'; k.textContent = b.ko; body.append(document.createElement('br'), k); }
+        const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.title = '북마크 지우기';
+        x.onclick = (e) => { e.stopPropagation(); bms = bms.filter((z) => z.id !== b.id); saveBms(); updateBmBtn(); renderBms(); };
+        it.onclick = () => { if (here) seek(b.t + 0.01); else if (b.url) location.href = b.url; };
+        it.append(tm, body, x); el.appendChild(it);
+      }
+    }
+    el.insertAdjacentHTML('beforeend', '<div class="note">줄을 누르면 그 대사로 이동해요. 북마크는 이 브라우저·이 사이트에만 있어요. 다른 브라우저로 옮기려면 내보내기 → 가져오기.</div>');
+  }
+  function toggleBml(force) {
+    const el = $('bml'), open = force != null ? force : !el.classList.contains('show');
+    if (open) {
+      if (folded) { folded = false; applyFold(); }
+      const r = host.getBoundingClientRect(), below = innerHeight - r.bottom > r.top;
+      el.classList.toggle('below', below);
+      el.style.maxHeight = Math.max(160, Math.min(innerHeight * 0.55, (below ? innerHeight - r.bottom : r.top) - 16)) + 'px';
+      renderBms();
+      $('list').classList.remove('show'); $('toggleList').classList.remove('on'); $('keys').classList.remove('show');
+    }
+    el.classList.toggle('show', open);
+  }
+  $('showBm').onclick = () => toggleBml(true);
+
+  // 내보내기: 사람이 읽는 마크다운 + 맨 아래 숨은 데이터(가져오기용)
+  function exportBms() {
+    const groups = {};
+    for (const b of [...bms].sort((a, c) => a.ep.localeCompare(c.ep) || a.t - c.t)) (groups[b.ep] = groups[b.ep] || []).push(b);
+    let md = '# 자막상자 북마크\n\n내보낸 날: ' + new Date().toISOString().slice(0, 10) + ' · ' + SITE + '에서 · ' + bms.length + '개\n';
+    for (const [title, list] of Object.entries(groups)) {
+      md += '\n## ' + title + '\n\n';
+      for (const b of list) md += '- **[' + fmt(b.t) + ']** ' + b.zh + (b.py ? '  \n  ' + b.py : '') + (b.ko ? '  \n  ' + b.ko : '') + '\n';
+    }
+    md += '\n<!-- subtitle-box-bookmarks\n' + JSON.stringify(bms).replace(/-->/g, '--\\u003e') + '\n-->\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+    a.download = '자막상자 북마크 (' + SITE + ').md';
+    a.click();
+  }
+  // 가져오기: 내보낸 파일의 숨은 데이터를 읽어 합침 (이미 있는 대사는 건너뜀)
+  $('bmFile').onchange = async () => {
+    const f = $('bmFile').files[0]; if (!f) return;
+    const text = await f.text(); $('bmFile').value = '';
+    const m = text.match(/<!-- subtitle-box-bookmarks\n([\s\S]*?)\n-->/);
+    let arr = null; try { arr = JSON.parse(m ? m[1] : text); } catch (e) {}
+    if (!Array.isArray(arr)) { alert('북마크 파일이 아니에요. 자막상자에서 내보낸 파일을 골라 주세요.'); return; }
+    const have = new Set(bms.map((b) => b.id)); let n = 0;
+    for (const b of arr) if (b && b.id && b.zh && !have.has(b.id)) { bms.push(b); have.add(b.id); n++; }
+    saveBms(); updateBmBtn(); renderBms();
+    alert(n + '개를 새로 가져왔어요.' + (arr.length - n ? ' (이미 있던 ' + (arr.length - n) + '개는 건너뜀)' : ''));
+  };
 
   /* 상자 너비: 보통 / 넓게 (⋯ 메뉴). 브라우저(컴퓨터)마다 따로 기억
      보통: 노트북 960px, 큰 화면은 창의 60%까지(최대 1400px) / 넓게: 창의 90%(최대 1600px) — 반 화면으로 띄워 볼 때용 */
@@ -610,6 +743,7 @@
       $('title').textContent = ep.title + (ep.lines.length ? '' : ' (자막 없음)');
       $('title').title = ep.title + (MISSEVAN ? '\n猫耳FM 회차 ID: ' + ep.id + ' (' + (ep.source || '자막 없음') + ')' : '\n드라마 ID: ' + ep.id + ' / 회차 ID: ' + ep.cid);
       setTranslation(store.get(trKey(ep.cid), ''), false);
+      updateBmBtn();
     } catch (e) {
       ep = null; $('title').textContent = '오류: ' + e.message;
     }
@@ -694,6 +828,7 @@
     const i = lineAt(v.currentTime + 0.1);
     if (i === lastIdx) return;
     lastIdx = i;
+    updateBmBtn();
     const cur = ep.lines[i];
     let p = i - 1; while (p >= 0 && !ep.lines[p].text) p--;
     let n = i + 1; while (n < ep.lines.length && !ep.lines[n].text) n++;
@@ -727,17 +862,18 @@
     Equal: () => stepSpeed(1),
     KeyM: () => setCentered(!centered),
     KeyD: () => setDim(!dimmed),
+    KeyS: () => toggleBm(),
     Slash: () => toggleKeys(), // Shift+/ = ?
     // Esc: 열려 있는 안내·목록 → 어둡게 → 가운데 순서로 하나씩 되돌림
     Escape: () => {
-      const popup = $('keys').classList.contains('show') || root.querySelector('.menu.show, .pop.show');
-      if (popup) { toggleKeys(false); hidePops(); } else if (dimmed) setDim(false); else if (centered) setCentered(false);
+      const popup = $('keys').classList.contains('show') || $('bml').classList.contains('show') || root.querySelector('.menu.show, .pop.show');
+      if (popup) { toggleKeys(false); toggleBml(false); hidePops(); } else if (dimmed) setDim(false); else if (centered) setCentered(false);
     },
   };
   function ourKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey || !KEYS[e.code]) return false;
     if (e.code === 'Slash' && !e.shiftKey) return false; // 그냥 / 는 사이트에 양보
-    if (e.code === 'Escape' && !centered && !dimmed && !$('keys').classList.contains('show') && !root.querySelector('.menu.show, .pop.show')) return false; // 할 일이 없으면 양보
+    if (e.code === 'Escape' && !centered && !dimmed && !$('keys').classList.contains('show') && !$('bml').classList.contains('show') && !root.querySelector('.menu.show, .pop.show')) return false; // 할 일이 없으면 양보
     const t = (e.composedPath && e.composedPath()[0]) || e.target;
     return !(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))); // 글자 입력 중이면 양보
   }
