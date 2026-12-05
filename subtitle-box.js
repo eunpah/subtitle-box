@@ -238,12 +238,19 @@
   .keys td:first-child { padding-right: 18px; white-space: nowrap; color: #999; }
   kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); font: 12px -apple-system, sans-serif; color: #eee; }
   .list.show { display: block; }
-  /* 북마크: 아랫줄 책갈피 아이콘(저장되면 노랗게 채움) + 상자 위에 뜨는 북마크 목록 */
-  #bm { padding: 4px 10px; }
-  #bm svg { width: 13px; height: 15px; display: block; }
-  #bm svg path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
-  #bm.saved { background: rgba(255,207,90,.18); color: #ffcf5a; }
-  #bm.saved svg path { fill: currentColor; }
+  /* 북마크: 아랫줄 별(좋아요)·물음표(궁금해요) 아이콘(담으면 색이 채워짐) + 상자 위에 뜨는 북마크 목록 */
+  .bmb { padding: 4px 9px; }
+  .bmb svg { width: 15px; height: 15px; display: block; }
+  .ico .o { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  .ico .q { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .ico .d { fill: currentColor; }
+  #bm.saved, .bml .mk.like.on { color: #ffcf5a; }
+  #bmq.saved, .bml .mk.ask.on { color: #7cc4ff; }
+  #bm.saved { background: rgba(255,207,90,.18); }
+  #bmq.saved { background: rgba(124,196,255,.18); }
+  .saved .ico .o, .on .ico .o { fill: currentColor; }
+  .saved .ico .q, .on .ico .q { stroke: #16161c; }
+  .saved .ico .d, .on .ico .d { fill: #16161c; }
   .bml { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2; display: none; overflow: auto; background: rgba(18,18,24,.97); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.45); }
   .bml.show { display: block; }
   .bml.below { bottom: auto; top: calc(100% + 6px); }
@@ -251,11 +258,15 @@
   .bml .sh .t { flex: 1; font-weight: 600; }
   .bml .ep { padding: 8px 12px 2px; font-size: 12px; color: #9a92c9; }
   .bml .ep .o { color: #777; margin-left: 6px; }
-  .bml .it { display: grid; grid-template-columns: 52px 1fr 28px; gap: 8px; padding: 6px 12px; font-size: 15px; line-height: 1.45; cursor: pointer; }
+  .bml .it { display: grid; grid-template-columns: 52px 1fr 52px 24px; gap: 8px; padding: 6px 12px; font-size: 15px; line-height: 1.45; cursor: pointer; }
   .bml .it:hover { background: rgba(255,255,255,.06); }
   .bml .tm { color: #888; font-size: 12px; padding-top: 3px; font-variant-numeric: tabular-nums; }
   .bml .py2 { color: #a49fc4; font-size: 12px; }
   .bml .k { color: #ffd27a; font-size: 14px; }
+  .bml .mks { display: flex; gap: 4px; padding-top: 2px; }
+  .bml .mk { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: #555; }
+  .bml .mk:hover { background: rgba(255,255,255,.1); color: #aaa; }
+  .bml .mk svg { width: 14px; height: 14px; }
   .bml .x { color: #777; text-align: center; padding-top: 2px; }
   .bml .x:hover { color: #ff9b9b; }
   .bml .note { padding: 8px 12px 10px; font-size: 12px; color: #777; border-top: 1px solid rgba(255,255,255,.06); }
@@ -317,7 +328,8 @@
     <button id="nextLine" title="다음 대사 (→)">다음 ⏭</button>
     <button id="loop" title="지금 대사만 계속 반복 (R)">한 줄 반복</button>
     <button id="ab" title="누른 지점을 A, 다시 누른 지점을 B로 정해 그 사이를 반복, 한 번 더 누르면 해제 (B)">A-B 반복</button>
-    <button id="bm" title="북마크 (S)"><svg viewBox="0 0 14 18"><path d="M2 1.5h10v15l-5-3.6-5 3.6z"/></svg></button>
+    <button id="bm" class="bmb" title="좋아요 — 지금 대사 담기 (S)"><svg class="ico" viewBox="0 0 18 18"><path class="o" d="M9 1.6l2.25 4.6 5.05.73-3.65 3.56.86 5.03L9 13.15l-4.51 2.37.86-5.03L1.7 6.93l5.05-.73z"/></svg></button>
+    <button id="bmq" class="bmb" title="궁금해요 — 지금 대사 담기 (Q)"><svg class="ico" viewBox="0 0 18 18"><circle class="o" cx="9" cy="9" r="7.4"/><path class="q" d="M6.9 7.1a2.2 2.2 0 1 1 3.1 2c-.65.3-1 .75-1 1.4v.4"/><circle class="d" cx="9" cy="13.2" r="1"/></svg></button>
     <span class="dd"><button id="speed" title="재생 속도 (- 느리게 / = 빠르게)">1×</button><div class="pop up" id="speedPop"></div></span>
     <span class="time" id="time">0:00 / 0:00</span>
   </div>
@@ -334,7 +346,7 @@
       <tr><td><kbd>B</kbd></td><td>A-B 반복 (A → B → 해제)</td></tr>
       <tr><td><kbd>-</kbd> / <kbd>=</kbd></td><td>배속 느리게 / 빠르게</td></tr>
       <tr><td><kbd>P</kbd> / <kbd>T</kbd></td><td>병음 / 번역 켜고 끄기</td></tr>
-      <tr><td><kbd>S</kbd></td><td>지금 대사 북마크 (한 번 더 누르면 해제)</td></tr>
+      <tr><td><kbd>S</kbd> / <kbd>Q</kbd></td><td>지금 대사 좋아요 / 궁금해요 (한 번 더 누르면 해제)</td></tr>
       <tr><td><kbd>D</kbd></td><td>뒤 화면 어둡게 켜고 끄기</td></tr>
       <tr><td><kbd>M</kbd></td><td>가운데 / 아래로 옮기기</td></tr>
       <tr><td><kbd>?</kbd></td><td>이 안내 열기 / 닫기</td></tr>
@@ -503,43 +515,56 @@
   const keysOutside = (e) => { if (e.target !== host) toggleKeys(false); };
   document.addEventListener('click', keysOutside, true);
 
-  /* ---------- 북마크: 지금 대사 저장 (아랫줄 책갈피 버튼, S 키) ----------
+  /* ---------- 북마크: 지금 대사 저장 (아랫줄 별=좋아요 S 키, 물음표=궁금해요 Q 키) ----------
+     한 대사에 둘 다 붙일 수 있음. 둘 다 꺼지면 북마크에서 빠짐. 예전 북마크(종류 없음)는 좋아요로 봄
      이 브라우저·이 사이트에 저장. 다른 브라우저로는 내보내기(마크다운 파일) → 가져오기로 옮김(같은 대사는 합침) */
   const BM_KEY = 'manboSubBm', SITE = MISSEVAN ? '猫耳FM' : '漫播';
   let bms = store.get(BM_KEY, []);
+  for (const b of bms) if (b.like == null && b.ask == null) b.like = true;
+  const STAR = '<svg class="ico" viewBox="0 0 18 18"><path class="o" d="M9 1.6l2.25 4.6 5.05.73-3.65 3.56.86 5.03L9 13.15l-4.51 2.37.86-5.03L1.7 6.93l5.05-.73z"/></svg>', QUES = '<svg class="ico" viewBox="0 0 18 18"><circle class="o" cx="9" cy="9" r="7.4"/><path class="q" d="M6.9 7.1a2.2 2.2 0 1 1 3.1 2c-.65.3-1 .75-1 1.4v.4"/><circle class="d" cx="9" cy="13.2" r="1"/></svg>';
   const bmId = (cid, t) => cid + '@' + t.toFixed(2);
   const saveBms = () => store.set(BM_KEY, bms);
   // 대사 사이 빈 구간이면 방금 끝난 대사를 가리킴
   function curSpoken() { const v = media(); return ep && v && ep.lines.length ? spokenAt(v.currentTime + 0.1) : -1; }
   function updateBmBtn() {
     const i = curSpoken();
-    $('bm').classList.toggle('saved', i >= 0 && bms.some((b) => b.id === bmId(ep.cid, ep.lines[i].t)));
+    const b = i >= 0 ? bms.find((z) => z.id === bmId(ep.cid, ep.lines[i].t)) : null;
+    $('bm').classList.toggle('saved', !!(b && b.like));
+    $('bmq').classList.toggle('saved', !!(b && b.ask));
   }
-  function toggleBm() {
+  // kind: 'like'(좋아요) / 'ask'(궁금해요)
+  function setMark(b, kind, on) {
+    b[kind] = on;
+    if (!b.like && !b.ask) bms = bms.filter((z) => z !== b);
+  }
+  function toggleBm(kind) {
     const i = curSpoken(); if (i < 0) return;
-    const l = ep.lines[i], id = bmId(ep.cid, l.t), k = bms.findIndex((b) => b.id === id);
-    if (k >= 0) bms.splice(k, 1);
+    const l = ep.lines[i], id = bmId(ep.cid, l.t), b = bms.find((z) => z.id === id);
+    if (b) setMark(b, kind, !b[kind]);
     else {
       let pyStr = '';
       try { if (py) pyStr = (l.py || pyParts(l.text)).map(([c, p]) => p || c).join(' ').replace(/\s+([，。！？、：；…—,.!?])/g, '$1'); } catch (e) {}
-      bms.push({ id, site: SITE, cid: ep.cid, ep: ep.title, url: location.href, t: l.t, zh: l.text, py: pyStr, ko: l.tr || '', at: new Date().toISOString() });
+      const pv = ep.lines[i - 1], nx = ep.lines[i + 1];
+      bms.push({ id, site: SITE, cid: ep.cid, ep: ep.title, url: location.href, t: l.t, zh: l.text, py: pyStr, ko: l.tr || '',
+        before: pv ? pv.text : '', after: nx ? nx.text : '', like: kind === 'like', ask: kind === 'ask', at: new Date().toISOString() });
     }
     saveBms(); updateBmBtn();
     if ($('bml').classList.contains('show')) renderBms();
   }
-  $('bm').onclick = toggleBm;
+  $('bm').onclick = () => toggleBm('like');
+  $('bmq').onclick = () => toggleBm('ask');
 
   function renderBms() {
     const el = $('bml'); el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'sh';
-    const t = document.createElement('span'); t.className = 't'; t.textContent = '북마크 · ' + bms.length + '개'; head.appendChild(t);
+    const t = document.createElement('span'); t.className = 't'; t.textContent = '북마크 · 좋아요 ' + bms.filter((b) => b.like).length + ' · 궁금해요 ' + bms.filter((b) => b.ask).length; head.appendChild(t);
     for (const [label, fn] of [['내보내기', exportBms], ['가져오기', () => $('bmFile').click()], ['✕', () => toggleBml(false)]]) {
       const b = document.createElement('button'); b.textContent = label;
       b.onclick = (e) => { e.stopPropagation(); fn(); }; head.appendChild(b);
     }
     el.appendChild(head);
     if (!bms.length) {
-      el.insertAdjacentHTML('beforeend', '<div class="empty">아직 북마크가 없어요. 아랫줄 책갈피 버튼이나 S 키로 지금 대사를 저장할 수 있어요.</div>');
+      el.insertAdjacentHTML('beforeend', '<div class="empty">아직 북마크가 없어요. 아랫줄 별(S 키)은 좋아요, 물음표(Q 키)는 궁금해요로 지금 대사를 담아요.</div>');
       return;
     }
     const groups = new Map();
@@ -559,13 +584,20 @@
         const body = document.createElement('span'); body.append(b.zh);
         if (b.py) { const p = document.createElement('span'); p.className = 'py2'; p.textContent = b.py; body.append(document.createElement('br'), p); }
         if (b.ko) { const k = document.createElement('span'); k.className = 'k'; k.textContent = b.ko; body.append(document.createElement('br'), k); }
+        const mks = document.createElement('span'); mks.className = 'mks';
+        for (const [kind, svg, name] of [['like', STAR, '좋아요'], ['ask', QUES, '궁금해요']]) {
+          const m = document.createElement('span'); m.className = 'mk ' + kind + (b[kind] ? ' on' : ''); m.innerHTML = svg;
+          m.title = name + (b[kind] ? ' 끄기' : ' 켜기') + (b[kind] && !(kind === 'like' ? b.ask : b.like) ? ' (끄면 북마크에서 빠져요)' : '');
+          m.onclick = (e) => { e.stopPropagation(); setMark(b, kind, !b[kind]); saveBms(); updateBmBtn(); renderBms(); };
+          mks.appendChild(m);
+        }
         const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.title = '북마크 지우기';
         x.onclick = (e) => { e.stopPropagation(); bms = bms.filter((z) => z.id !== b.id); saveBms(); updateBmBtn(); renderBms(); };
         it.onclick = () => { if (here) seek(b.t + 0.01); else if (b.url) location.href = b.url; };
-        it.append(tm, body, x); el.appendChild(it);
+        it.append(tm, body, mks, x); el.appendChild(it);
       }
     }
-    el.insertAdjacentHTML('beforeend', '<div class="note">줄을 누르면 그 대사로 이동해요. 북마크는 이 브라우저·이 사이트에만 있어요. 다른 브라우저로 옮기려면 내보내기 → 가져오기.</div>');
+    el.insertAdjacentHTML('beforeend', '<div class="note">줄을 누르면 그 대사로 이동해요. 오른쪽 별·물음표를 눌러 종류를 바꿀 수 있어요. 북마크는 이 브라우저·이 사이트에만 있어요. 다른 브라우저로 옮기려면 내보내기 → 가져오기.</div>');
   }
   function toggleBml(force) {
     const el = $('bml'), open = force != null ? force : !el.classList.contains('show');
@@ -581,15 +613,25 @@
   }
   $('showBm').onclick = () => toggleBml(true);
 
-  // 내보내기: 사람이 읽는 마크다운 + 맨 아래 숨은 데이터(가져오기용)
+  // 내보내기: 사람이 읽는 마크다운(궁금해요 → 좋아요, 회차별) + 맨 아래 숨은 데이터(가져오기용)
+  // 궁금해요에는 앞뒤 대사를 함께 적음(뜻을 풀 때 문맥). 둘 다인 대사는 양쪽에 다 나옴
   function exportBms() {
-    const groups = {};
-    for (const b of [...bms].sort((a, c) => a.ep.localeCompare(c.ep) || a.t - c.t)) (groups[b.ep] = groups[b.ep] || []).push(b);
-    let md = '# 자막상자 북마크\n\n내보낸 날: ' + new Date().toISOString().slice(0, 10) + ' · ' + SITE + '에서 · ' + bms.length + '개\n';
-    for (const [title, list] of Object.entries(groups)) {
-      md += '\n## ' + title + '\n\n';
-      for (const b of list) md += '- **[' + fmt(b.t) + ']** ' + b.zh + (b.py ? '  \n  ' + b.py : '') + (b.ko ? '  \n  ' + b.ko : '') + '\n';
-    }
+    const sorted = [...bms].sort((a, c) => a.ep.localeCompare(c.ep) || a.t - c.t);
+    const ask = sorted.filter((b) => b.ask), like = sorted.filter((b) => b.like);
+    let md = '# 자막상자 북마크\n\n내보낸 날: ' + new Date().toISOString().slice(0, 10) + ' · ' + SITE + '에서 · 궁금해요 ' + ask.length + '개 · 좋아요 ' + like.length + '개\n';
+    const section = (name, list, withCtx) => {
+      md += '\n## ' + name + '\n';
+      if (!list.length) { md += '\n(없음)\n'; return; }
+      let cur = null;
+      for (const b of list) {
+        if (b.ep !== cur) { cur = b.ep; md += '\n### ' + (b.url ? '[' + b.ep + '](' + b.url + ')' : b.ep) + '\n\n'; }
+        md += '- **[' + fmt(b.t) + ']** ' + b.zh + (b.py ? '  \n  ' + b.py : '') + (b.ko ? '  \n  ' + b.ko : '');
+        if (withCtx && (b.before || b.after)) md += (b.before ? '  \n  앞: ' + b.before : '') + (b.after ? '  \n  뒤: ' + b.after : '');
+        md += '\n';
+      }
+    };
+    section('궁금해요', ask, true);
+    section('좋아요', like, false);
     md += '\n<!-- subtitle-box-bookmarks\n' + JSON.stringify(bms).replace(/-->/g, '--\\u003e') + '\n-->\n';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
@@ -603,10 +645,20 @@
     const m = text.match(/<!-- subtitle-box-bookmarks\n([\s\S]*?)\n-->/);
     let arr = null; try { arr = JSON.parse(m ? m[1] : text); } catch (e) {}
     if (!Array.isArray(arr)) { alert('북마크 파일이 아니에요. 자막상자에서 내보낸 파일을 골라 주세요.'); return; }
-    const have = new Set(bms.map((b) => b.id)); let n = 0;
-    for (const b of arr) if (b && b.id && b.zh && !have.has(b.id)) { bms.push(b); have.add(b.id); n++; }
+    // 같은 대사는 합침: 좋아요·궁금해요 표시는 어느 한쪽에라도 있으면 켬
+    const have = new Map(bms.map((b) => [b.id, b])); let n = 0, u = 0;
+    for (const b of arr) {
+      if (!b || !b.id || !b.zh) continue;
+      if (b.like == null && b.ask == null) b.like = true;
+      const old = have.get(b.id);
+      if (!old) { bms.push(b); have.set(b.id, b); n++; continue; }
+      let ch = false;
+      for (const k of ['like', 'ask']) if (b[k] && !old[k]) { old[k] = true; ch = true; }
+      for (const k of ['before', 'after']) if (b[k] && !old[k]) old[k] = b[k];
+      if (ch) u++;
+    }
     saveBms(); updateBmBtn(); renderBms();
-    alert(n + '개를 새로 가져왔어요.' + (arr.length - n ? ' (이미 있던 ' + (arr.length - n) + '개는 건너뜀)' : ''));
+    alert(n + '개를 새로 가져왔어요.' + (u ? ' 이미 있던 ' + u + '개는 좋아요·궁금해요 표시를 합쳤어요.' : ''));
   };
 
   /* 상자 너비: 보통 / 넓게 (⋯ 메뉴). 브라우저(컴퓨터)마다 따로 기억
@@ -862,7 +914,8 @@
     Equal: () => stepSpeed(1),
     KeyM: () => setCentered(!centered),
     KeyD: () => setDim(!dimmed),
-    KeyS: () => toggleBm(),
+    KeyS: () => toggleBm('like'),
+    KeyQ: () => toggleBm('ask'),
     Slash: () => toggleKeys(), // Shift+/ = ?
     // Esc: 열려 있는 안내·목록 → 어둡게 → 가운데 순서로 하나씩 되돌림
     Escape: () => {
