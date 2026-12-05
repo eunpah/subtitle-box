@@ -558,7 +558,7 @@
     const el = $('bml'); el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'sh';
     const t = document.createElement('span'); t.className = 't'; t.textContent = '북마크 · 좋아요 ' + bms.filter((b) => b.like).length + ' · 궁금해요 ' + bms.filter((b) => b.ask).length; head.appendChild(t);
-    for (const [label, fn] of [['내보내기', exportBms], ['가져오기', () => $('bmFile').click()], ['✕', () => toggleBml(false)]]) {
+    for (const [label, fn] of [['내보내기', exportBms], ['가져오기', () => $('bmFile').click()], ['비우기', clearBms], ['✕', () => toggleBml(false)]]) {
       const b = document.createElement('button'); b.textContent = label;
       b.onclick = (e) => { e.stopPropagation(); fn(); }; head.appendChild(b);
     }
@@ -598,6 +598,12 @@
       }
     }
     el.insertAdjacentHTML('beforeend', '<div class="note">줄을 누르면 그 대사로 이동해요. 오른쪽 별·물음표를 눌러 종류를 바꿀 수 있어요. 북마크는 이 브라우저·이 사이트에만 있어요. 다른 브라우저로 옮기려면 내보내기 → 가져오기.</div>');
+  }
+  // 비우기: 정리 문서에 옮긴 뒤 상자의 북마크를 모두 지움 (이 사이트 것만)
+  function clearBms() {
+    if (!bms.length) return;
+    if (!confirm('북마크 ' + bms.length + '개(좋아요 ' + bms.filter((b) => b.like).length + ' · 궁금해요 ' + bms.filter((b) => b.ask).length + ')를 모두 지울까요?\n정리 문서에 옮긴 뒤에 지우세요. 지운 뒤에는 되돌릴 수 없어요.')) return;
+    bms = []; saveBms(); updateBmBtn(); renderBms();
   }
   function toggleBml(force) {
     const el = $('bml'), open = force != null ? force : !el.classList.contains('show');
