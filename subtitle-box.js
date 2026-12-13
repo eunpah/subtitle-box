@@ -276,7 +276,7 @@
   .tr p { margin: 0 0 8px; font-size: 13px; color: #bbb; line-height: 1.5; }
   textarea { width: 100%; height: 140px; background: #0d0d12; color: #eee; border: 1px solid #333; border-radius: 8px; padding: 8px; font-size: 13px; resize: vertical; }
   .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .msg { font-size: 12px; color: #9fd9b0; margin-top: 6px; min-height: 1em; }
+  .msg { font-size: 12px; color: #9fd9b0; margin-top: 6px; min-height: 1em; white-space: pre-line; }
   .ctrl { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid rgba(255,255,255,.08); }
   .ctrl .play { min-width: 44px; text-align: center; font-size: 15px; }
   .time { font-size: 12px; color: #999; font-variant-numeric: tabular-nums; margin-left: 6px; }
@@ -356,10 +356,12 @@
     <div class="btns">
       <button class="primary" id="applyTr">붙여넣은 번역 적용</button>
       <button id="pickFile">파일에서 불러오기</button>
+      <button id="pickDir" title="번역 폴더(예: 한국어)를 고르면 안의 .ko.lrc를 회차 제목으로 맞춰 모두 저장">여러 회차 한꺼번에…</button>
       <button id="closeTr">닫기</button>
     </div>
     <div class="msg" id="msg"></div>
     <input type="file" id="file" accept=".lrc,.txt,text/plain" hidden>
+    <input type="file" id="dir" webkitdirectory multiple hidden>
   </div>
 </div>
 <button class="pill" id="unfold" title="자막상자 펼치기">▴ 자막상자</button>
@@ -848,6 +850,41 @@
     $('trText').value = text;
     $('msg').textContent = f.name + ': ' + trResult(setTranslation(text.trim(), true));
     $('file').value = '';
+  };
+  /* 여러 회차 한꺼번에: 번역 폴더를 통째로 고르면(하위 폴더 포함) 안의 .ko.lrc 파일을
+     파일 이름 속 회차 제목으로 이 드라마의 회차와 맞춰 회차마다 저장. 원문(.lrc)은 건너뜀.
+     파일 이름 예: '016 第十六回 ….ko.lrc', '06 张绣宛城之战….ko.lrc'(= 特别节目-第6期：…), '预告.ko.lrc' */
+  const normTitle = (s) => s.replace(/\.ko\.lrc$/i, '').replace(/^\d+\s+/, '').replace(/^特别节目-第\d+期[：:]/, '').replace(/[^\p{L}\p{N}]/gu, '');
+  if (MISSEVAN) $('pickDir').style.display = 'none'; // 회차 목록을 받는 방법이 漫播에만 있음
+  $('pickDir').onclick = () => $('dir').click();
+  $('dir').onchange = async () => {
+    const files = [...$('dir').files].filter((f) => /\.ko\.lrc$/i.test(f.name));
+    $('dir').value = '';
+    if (!ep) return;
+    if (!files.length) { $('msg').textContent = '고른 폴더에서 .ko.lrc 번역 파일을 찾지 못했어요.'; return; }
+    $('msg').textContent = '회차 목록을 받아오는 중…';
+    let sets;
+    try { sets = (await api('dramaDetail?dramaId=' + ep.id)).setRespList || []; }
+    catch (e) { $('msg').textContent = '회차 목록을 받아오지 못했어요: ' + e.message; return; }
+    const byTitle = new Map(sets.map((s) => [normTitle(s.setTitle || ''), s.setIdStr]));
+    let added = 0, replaced = 0, cur = null;
+    const miss = [], failed = [];
+    for (const f of files) {
+      const cid = byTitle.get(normTitle(f.name));
+      const text = cid ? (await f.text()).trim() : '';
+      if (!cid || !text) { miss.push(f.name); continue; }
+      const had = store.get(trKey(cid), null) != null;
+      store.set(trKey(cid), text);
+      if (store.get(trKey(cid), null) !== text) { failed.push(f.name); continue; } // 저장 공간이 모자라면 저장이 안 됨
+      had ? replaced++ : added++;
+      if (cid === ep.cid) cur = text;
+    }
+    if (cur != null) { $('trText').value = cur; setTranslation(cur, false); }
+    let m = `${files.length}개 파일 중 ${added + replaced}개를 회차에 맞춰 넣었어요 (새로 ${added} · 바꿈 ${replaced}).`;
+    if (cur != null) m += ' 지금 회차에도 바로 적용했어요.';
+    if (miss.length) m += '\n회차를 찾지 못한 파일: ' + miss.join(', ');
+    if (failed.length) m += '\n저장 공간이 모자라 넣지 못한 파일: ' + failed.join(', ');
+    $('msg').textContent = m;
   };
   $('clearTr').onclick = () => {
     if (!ep || !confirm('이 회차에 넣은 번역을 지울까요?\n(번역 파일은 지워지지 않아요)')) return;
