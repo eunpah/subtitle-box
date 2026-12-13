@@ -297,6 +297,7 @@
       <button id="more" title="더보기">⋯</button>
       <button id="dim" title="뒤 화면 어둡게 (D)">☀</button>
       <button id="center" title="가운데로 옮기기 (M)">↕</button>
+      <button id="full" title="전체화면 (F)">⛶</button>
       <button id="fold" title="아래로 접기">접기</button>
       <button id="close" title="닫기">✕</button>
     </span>
@@ -344,6 +345,7 @@
       <tr><td><kbd>S</kbd> / <kbd>Q</kbd></td><td>지금 대사 좋아요 / 궁금해요 (한 번 더 누르면 해제)</td></tr>
       <tr><td><kbd>D</kbd></td><td>뒤 화면 어둡게 켜고 끄기</td></tr>
       <tr><td><kbd>M</kbd></td><td>가운데 / 아래로 옮기기</td></tr>
+      <tr><td><kbd>F</kbd></td><td>전체화면 켜고 끄기 (Esc로도 나감)</td></tr>
       <tr><td><kbd>?</kbd></td><td>이 안내 열기 / 닫기</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>안내 닫기 → 어둡게 끄기 → 아래로</td></tr>
     </table>
@@ -699,6 +701,28 @@
   }
   $('center').onclick = () => setCentered(!centered);
 
+  /* 전체화면: 영상만이 아니라 페이지 전체를 전체화면으로 (그래야 자막상자도 보임).
+     나갈 때는 다시 누르거나 브라우저의 Esc. 버튼은 상태를 따라 초록으로 채워짐 */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFull() {
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const el = document.documentElement;
+      const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (p && p.catch) p.catch(() => {});
+    }
+  }
+  function onFullChange() {
+    const on = !!fsEl(), b = $('full');
+    b.classList.toggle('on', on);
+    b.title = on ? '전체화면 끄기 (F)' : '전체화면 (F)';
+    if (centered) placeCenter();
+  }
+  $('full').onclick = toggleFull;
+  document.addEventListener('fullscreenchange', onFullChange);
+  document.addEventListener('webkitfullscreenchange', onFullChange);
+  onFullChange();
+
   /* 어둡게: 뒤 화면만 어둡게 (상자 바탕·글자색은 그대로). 위치와 따로, 상태는 기억함.
      버튼은 지금 상태를 보여 줌: 평소 ☀ / 어둡게 켜짐 ☾(초록) */
   let dimmed = store.get('manboSubDim', false);
@@ -923,6 +947,7 @@
     Minus: () => stepSpeed(-1),
     Equal: () => stepSpeed(1),
     KeyM: () => setCentered(!centered),
+    KeyF: () => toggleFull(),
     KeyD: () => setDim(!dimmed),
     KeyS: () => toggleBm('like'),
     KeyQ: () => toggleBm('ask'),
@@ -953,7 +978,7 @@
   root.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
 
   const timer = setInterval(tick, 150);
-  function cleanup() { clearInterval(timer); backdrop.remove(); window.removeEventListener('resize', onResize); document.removeEventListener('click', outside, true); document.removeEventListener('click', keysOutside, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); if (MISSEVAN) unhookMedia(); }
+  function cleanup() { clearInterval(timer); backdrop.remove(); window.removeEventListener('resize', onResize); document.removeEventListener('fullscreenchange', onFullChange); document.removeEventListener('webkitfullscreenchange', onFullChange); document.removeEventListener('click', outside, true); document.removeEventListener('click', keysOutside, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); if (MISSEVAN) unhookMedia(); }
   host.__cleanup = cleanup;
 
   updateKoBtn();
