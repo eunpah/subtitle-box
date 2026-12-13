@@ -175,7 +175,7 @@
 <style>
   :host { all: initial; }
   * { box-sizing: border-box; font-family: -apple-system, "PingFang SC", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  .panel { position: relative; background: rgba(18,18,24,.92); color: #f2f2f2; border-radius: 14px; box-shadow: 0 8px 32px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); }
+  .panel { position: relative; background: #25252a; /* 불투명: 뒤 화면을 어둡게 해도 상자 색이 그대로 (예전 반투명이 흰 페이지 위에서 보이던 색) */ color: #f2f2f2; border-radius: 14px; box-shadow: 0 8px 32px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); }
   .bar { border-radius: 14px 14px 0 0; position: relative; display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: rgba(255,255,255,.06); user-select: none; }
   .grp { display: flex; gap: 4px; margin-left: 8px; }
   .pill { display: none; margin: 0 auto; width: max-content; padding: 7px 16px; border-radius: 99px; background: rgba(18,18,24,.92); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
@@ -220,11 +220,6 @@
   .cc .p { font-size: .42em; line-height: 1; font-weight: 400; color: #c7c0ea; margin-bottom: .25em; padding: 0 .12em; white-space: nowrap; }
   .ko { font-size: calc(var(--fs) * var(--ko, .85)); line-height: 1.35; color: #ffd27a; min-height: 1.35em; margin-bottom: 6px; }
   .hide-ko .ko, .hide-ko .row .k { display: none; }
-  /* 가운데(뒤 화면 어둡게)일 때는 글자가 눈부시지 않게 살짝 차분한 색 */
-  .soft .zh { color: #d9d9d9; }
-  .soft .ko { color: #e3bd6c; }
-  .soft .cc .p { color: #ada7cc; }
-  .soft .ctx { color: #7a7a85; }
   /* 목록은 상자 위에 떠서 열림 → 상자와 버튼 위치가 안 바뀜 */
   .list { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 1; overflow: auto; display: none; background: rgba(18,18,24,.96); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.45); }
   .list.below { bottom: auto; top: calc(100% + 6px); }
@@ -681,12 +676,22 @@
 
   /* 가운데 ↔ 아래: 위치만 바꿈 (기억하지 않음: 열 때는 항상 아래에서 시작) */
   let centered = false;
+  // 가운데 = 브라우저 창 전체의 한가운데. 페이지 영역(innerHeight)만 보면 탭·주소줄 높이의 절반만큼
+  // 아래로 치우쳐 보여서, 그 절반(outerHeight - innerHeight)/2 만큼 올림. 상자가 페이지 위로 넘치지 않게 막음.
+  function placeCenter() {
+    const chrome = Math.max(0, outerHeight - innerHeight);
+    const half = host.getBoundingClientRect().height / 2;
+    host.style.top = Math.max(half + 8, innerHeight / 2 - chrome / 2) + 'px';
+  }
+  function onResize() { if (centered) placeCenter(); }
+  window.addEventListener('resize', onResize);
   function setCentered(on) {
     centered = on;
     if (on && folded) { folded = false; applyFold(); }
     host.style.top = on ? '50%' : '';
     host.style.bottom = on ? 'auto' : '24px';
     host.style.transform = on ? 'translate(-50%, -50%)' : 'translateX(-50%)';
+    if (on) placeCenter();
     const b = $('center');
     b.classList.toggle('on', on);
     b.title = (on ? '아래로 옮기기' : '가운데로 옮기기') + ' (M)';
@@ -694,7 +699,7 @@
   }
   $('center').onclick = () => setCentered(!centered);
 
-  /* 어둡게: 뒤 화면 어둡게 + 글자색 차분하게. 위치와 따로, 상태는 기억함.
+  /* 어둡게: 뒤 화면만 어둡게 (상자 바탕·글자색은 그대로). 위치와 따로, 상태는 기억함.
      버튼은 지금 상태를 보여 줌: 평소 ☀ / 어둡게 켜짐 ☾(초록) */
   let dimmed = store.get('manboSubDim', false);
   const backdrop = document.createElement('div');
@@ -703,7 +708,6 @@
   function setDim(on) {
     dimmed = on; store.set('manboSubDim', on);
     backdrop.style.display = on && !folded ? 'block' : 'none'; // 접어 두면 어둡게도 잠시 숨김
-    root.querySelector('.panel').classList.toggle('soft', on);
     const b = $('dim');
     b.textContent = on ? '☾' : '☀';
     b.classList.toggle('on', on);
@@ -949,7 +953,7 @@
   root.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
 
   const timer = setInterval(tick, 150);
-  function cleanup() { clearInterval(timer); backdrop.remove(); document.removeEventListener('click', outside, true); document.removeEventListener('click', keysOutside, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); if (MISSEVAN) unhookMedia(); }
+  function cleanup() { clearInterval(timer); backdrop.remove(); window.removeEventListener('resize', onResize); document.removeEventListener('click', outside, true); document.removeEventListener('click', keysOutside, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); if (MISSEVAN) unhookMedia(); }
   host.__cleanup = cleanup;
 
   updateKoBtn();
